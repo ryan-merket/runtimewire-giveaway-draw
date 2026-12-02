@@ -1,0 +1,10 @@
+{
+  "name": "runtimewire-giveaway-draw",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Public, pseudonymous, weighted giveaway drawing and receipt verifier",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.mjs", "demo": "node cli.mjs demo" }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "runtimewire-draw-pool-v1",
+  "campaign": "synthetic-rehearsal",
+  "mode": "rehearsal",
+  "frozenAt": "2026-01-01T00:00:00Z",
+  "privatePoolDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entries": [
+    { "id": "p_11111111111111111111111111111111", "weight": 1 },
+    { "id": "p_22222222222222222222222222222222", "weight": 3 },
+    { "id": "p_33333333333333333333333333333333", "weight": 26 }
+  ]
+}
