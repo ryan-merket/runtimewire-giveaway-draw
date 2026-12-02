@@ -48,7 +48,8 @@ No actual drawing is performed by tests, CI, or publishing this repository.
 6. Immediately create a public issue in
    `https://github.com/ryan-merket/runtimewire-giveaway-draw/issues`.
    Title: `DRAW COMMITMENT: <campaign>`. Body: the **exact plan JSON only**,
-   with no Markdown fences. Do not edit it. Its GitHub server timestamp must
+   with no Markdown fences. Do not edit, comment on, label or close the issue:
+   any later update can invalidate its server timestamp. Its timestamp must
    precede the fixed round. Do not create multiple commitments for the same
    campaign. If publication misses the round or a commitment is wrong, STOP
    and document the problem; do not quietly choose another round.

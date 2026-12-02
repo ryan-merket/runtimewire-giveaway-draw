@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { canonical, digest, makePlan, validatePool, validatePlan, select, sha256,
   unbiasedTicket, validateBeacon, validatePublication, REPOSITORY } from "../core.mjs";
-import { exclusiveJson, sourceDigest, verifyReceipt } from "../cli.mjs";
+import { exclusiveJson, sourceDigest, verifyReceipt, main } from "../cli.mjs";
 
 const fixture = JSON.parse(await readFile(new URL("../example-pool.json", import.meta.url)));
 const sources = await sourceDigest();
@@ -151,4 +151,45 @@ test("CLI inspect and commit work, refuse overwrite, and cannot draw rehearsal p
     assert.notEqual(failure.status, 0);
     assert.match(failure.stderr, /only an official frozen pool/);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test("synthetic official-protocol integration: public checks, receipt, replay and verification", async () => {
+  const dir = await mkdtemp(resolve(tmpdir(), "rw-draw-synthetic-protocol-"));
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const { pool, plan, beacon, publication } = evidence();
+  const poolPath = resolve(dir, "pool.json"), planPath = resolve(dir, "plan.json");
+  const receiptPath = resolve(dir, "receipt.json");
+  let requests = 0;
+  try {
+    await exclusiveJson(poolPath, pool); await exclusiveJson(planPath, plan);
+    console.log = () => {};
+    globalThis.fetch = async input => {
+      requests++;
+      const url = String(input);
+      let value;
+      if (url.endsWith("/issues/1")) value = publication.issue;
+      else if (url.includes("/issues?")) value = publication.matches;
+      else if (url === `https://api.github.com/repos/${REPOSITORY}`) value = { private: false };
+      else if (url.includes(`/public/${plan.round}`)) value = beacon;
+      else throw new Error(`Unexpected fixture request: ${url}`);
+      return new Response(JSON.stringify(value), { status: 200 });
+    };
+    const command = () => ["draw", "--pool", poolPath, "--plan", planPath, "--commitment",
+      publication.issue.html_url, "--receipt", receiptPath];
+    await main(command());
+    const receipt = JSON.parse(await readFile(receiptPath, "utf8"));
+    assert.deepEqual(verifyReceipt(pool, receipt, sources), receipt.result);
+    assert.ok(requests >= 8, "Must recheck commitment immediately before selection");
+    const beforeReplay = requests;
+    await main(command());
+    assert.equal(requests, beforeReplay, "Replay must show the saved result without another draw");
+    await main(["verify", "--pool", poolPath, "--receipt", receiptPath, "--online", "true"]);
+    assert.ok(requests > beforeReplay);
+    globalThis.fetch = async () => { throw new Error("simulated network failure"); };
+    await assert.rejects(main(["verify", "--pool", poolPath, "--receipt", receiptPath, "--online", "true"]), /network failure/);
+    assert.deepEqual(JSON.parse(await readFile(receiptPath, "utf8")).result, receipt.result);
+  } finally {
+    globalThis.fetch = originalFetch; console.log = originalLog;
+    await rm(dir, { recursive: true, force: true });
+  }
 });

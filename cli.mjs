@@ -89,7 +89,7 @@ export async function main(args = process.argv.slice(2)) {
       if (error.code !== "EEXIST") throw error;
       assert((await json(lock)).planDigest === digest(plan), "Another plan already reserved this receipt");
     }
-    const publication = await fetchPublication(need("commitment"), plan);
+    await fetchPublication(need("commitment"), plan);
     const wait = roundTime(plan.round) * 1000 - Date.now();
     assert(wait <= 86400000, "Round is too far in the future");
     console.log(`OFFICIAL PROVISIONAL DRAW · ${plan.campaign}\nEntrants: ${pool.entries.length} · Tickets: ${total}`);
@@ -98,7 +98,11 @@ export async function main(args = process.argv.slice(2)) {
       console.log(`Waiting for the precommitted public randomness at ${plan.roundAt}. Do not create another plan.`);
       await new Promise(r => setTimeout(r, wait + 5000));
     }
-    const beacon = await fetchBeacon(plan.round);
+    // Recheck the public commitment after waiting; do not draw against an
+    // issue that was edited, replaced or duplicated during the countdown.
+    const [beacon, publication] = await Promise.all([
+      fetchBeacon(plan.round), fetchPublication(need("commitment"), plan),
+    ]);
     const receipt = { schema: "runtimewire-draw-receipt-v1", plan, publication, beacon,
       result: select(pool, plan, beacon.randomness), executedAt: new Date().toISOString() };
     verifyReceipt(pool, receipt, sources);
